@@ -1,0 +1,444 @@
+<title>Pocket arcade</title>
+<meta name="claude:search" content="A phone-first game launcher styled like a PC game storefront: dark blue theme, a top bar with Store and Library, a featured game banner, capsule tiles, and a library sidebar with a big green Play button. Each game has its own link and scannable QR code, best scores are kept on the device, and two small sample games show how new ones plug in. Also called a game hub or arcade menu.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky top bar (logo, Store, Library, QR) over three views.
+   Store = featured banner + capsule grid. Library = game list sidebar + detail with a green Play button.
+   Play = full stage under a slim back bar. One dark theme by choice. */
+:root {
+  color-scheme: dark;
+  --bg: #1b2838;
+  --nav: #171a21;
+  --panel: #16202d;
+  --panel-2: #213449;
+  --line: #2a475e;
+  --fg: #c7d5e0;
+  --strong: #ffffff;
+  --muted: #8f98a0;
+  --blue: #66c0f4;
+  --blue-deep: #1a9fff;
+  --red: #b3402f;
+  --go: #5ba32b;
+  --play-a: #75b022;
+  --play-b: #588a1b;
+  --tag-bg: rgba(102, 192, 244, 0.2);
+  --free-bg: #4c6b22;
+  --free-fg: #beee11;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--nav); z-index: 31; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* top bar */
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--nav); border-bottom: 1px solid #000; }
+.nav-in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; gap: 4px; min-height: 52px; flex-wrap: wrap; padding-block: 4px; }
+.logo { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.12em; color: var(--strong); text-transform: uppercase; margin-right: 16px; text-decoration: none; }
+.nav a.link { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.95rem; text-decoration: none; padding: 14px 12px; color: #b8b6b4; border-bottom: 2px solid transparent; }
+.nav a.link:hover { color: var(--strong); }
+.nav a.link[aria-current="page"] { color: var(--strong); border-bottom-color: var(--blue-deep); }
+.nav .grow { flex: 1; }
+.qr-btn { background: linear-gradient(#2a475e, #213449); border: 1px solid var(--line); border-radius: 3px; padding: 8px 14px; color: var(--blue); font-weight: 600; }
+.qr-btn:hover { color: var(--strong); }
+
+.page { max-width: 1040px; margin: 0 auto; padding-block: 20px 48px; }
+h2.section { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--strong); margin: 28px 0 10px; }
+
+/* art (stand-in for capsule images) */
+.art { position: relative; background: linear-gradient(135deg, var(--a), var(--b)); display: grid; place-items: center; overflow: hidden; max-width: 100%; color: rgba(255, 255, 255, 0.85); }
+.art svg { width: 26%; max-height: 62%; height: auto; }
+.art-title { position: absolute; left: 12px; bottom: 8px; right: 12px; font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: var(--strong); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { background: var(--tag-bg); color: var(--blue); font-size: 0.8rem; padding: 2px 8px; border-radius: 2px; }
+.badge { background: var(--free-bg); color: var(--free-fg); font-weight: 600; font-size: 0.8rem; padding: 3px 8px; border-radius: 2px; letter-spacing: 0.04em; white-space: nowrap; }
+.play-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 3px; padding: 12px 34px; min-height: 48px; text-decoration: none; background: linear-gradient(var(--play-a), var(--play-b)); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.play-btn:hover { background: linear-gradient(#8bcc2a, #68a01f); }
+.ghost-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; padding: 10px 18px; min-height: 40px; background: rgba(103, 193, 245, 0.2); color: var(--blue); text-decoration: none; font-weight: 600; }
+.ghost-btn:hover { background: rgba(103, 193, 245, 0.35); color: var(--strong); }
+
+/* store */
+.featured { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); background: linear-gradient(90deg, #0d1822, #1a2c40); border-radius: 3px; overflow: hidden; }
+.featured .art { aspect-ratio: 16 / 9; min-height: 220px; }
+.featured .art svg { width: 22%; }
+.feat-info { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.feat-info h3 { margin: 0; font-family: var(--font-display); font-size: 1.7rem; color: var(--strong); line-height: 1.1; }
+.feat-info p { margin: 0; color: var(--fg); }
+.feat-stats { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.feat-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dots { display: flex; justify-content: center; gap: 6px; padding: 12px 0 0; }
+.dot { width: 14px; height: 8px; border: 0; padding: 0; border-radius: 2px; background: #3a4c5f; }
+.dot[aria-current="true"] { background: var(--blue-deep); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.capsule { display: flex; flex-direction: column; background: var(--panel); text-decoration: none; border-radius: 3px; overflow: hidden; min-width: 0; }
+.capsule:hover { background: var(--panel-2); }
+.capsule .art { aspect-ratio: 460 / 215; }
+.cap-info { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
+.capsule.soon { opacity: 0.65; }
+.capsule.soon .art { background: #223448; color: var(--muted); }
+
+/* library */
+.lib { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.lib-side { background: var(--panel); border-radius: 3px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lib-side input { width: 100%; background: #0d1822; border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px; color: var(--fg); }
+.lib-head { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; color: var(--muted); }
+.lib-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lib-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; text-decoration: none; border-radius: 2px; min-width: 0; }
+.lib-item:hover { background: var(--panel-2); }
+.lib-item[aria-current="page"] { background: #3d6c8d; color: var(--strong); }
+.lib-ico { width: 28px; height: 28px; flex: none; border-radius: 2px; background: linear-gradient(135deg, var(--a), var(--b)); display: grid; place-items: center; color: #fff; }
+.lib-ico svg { width: 70%; height: 70%; }
+.lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-main { background: var(--panel); border-radius: 3px; overflow: hidden; min-width: 0; }
+.lib-main .art { aspect-ratio: 21 / 8; min-height: 170px; }
+.lib-main .art svg { width: 16%; }
+.lib-bar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 14px 18px; background: #0f1a26; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat small { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-size: 0.75rem; }
+.stat b { color: var(--strong); font-weight: 500; }
+.lib-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.lib-body p { margin: 0; max-width: 60ch; }
+
+/* play */
+.playbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.playbar h2 { margin: 0 auto 0 0; font-family: var(--font-display); font-size: 1.4rem; color: var(--strong); min-width: 0; overflow-wrap: anywhere; }
+.stage { height: min(76dvh, 720px); min-height: 360px; background: var(--panel); border: 1px solid #000; border-radius: 3px; overflow: hidden; }
+.pad { width: 100%; height: 100%; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; background: var(--panel-2); color: var(--strong); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pad[data-state="wait"] { background: var(--red); }
+.pad[data-state="go"] { background: var(--go); }
+.pad-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.2rem, 10vw, 3.8rem); line-height: 1.05; text-wrap: balance; }
+.pad-sub { font-size: 1.05rem; opacity: 0.85; max-width: 32ch; }
+.big { font-variant-numeric: tabular-nums; }
+
+/* QR sheet */
+.sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; padding: 16px; z-index: 40; }
+.sheet-card { background: #1f3247; border: 1px solid var(--line); border-radius: 4px; width: min(100%, 380px); padding: 20px; display: flex; flex-direction: column; gap: 14px; max-height: 100%; overflow: auto; }
+.sheet-card h3 { font-family: var(--font-display); margin: 0; font-size: 1.4rem; color: var(--strong); }
+.qr { background: #fff; border-radius: 3px; padding: 12px; width: min(100%, 260px); aspect-ratio: 1; align-self: center; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.field input { width: 100%; min-width: 0; background: #0d1822; border: 1px solid var(--line); border-radius: 3px; padding: 10px; color: var(--fg); font-size: 0.85rem; }
+.note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .featured { grid-template-columns: minmax(0, 1fr); }
+  .lib { grid-template-columns: minmax(0, 1fr); }
+  .lib-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .lib-item { flex: none; }
+  .lib-main .art { aspect-ratio: 16 / 9; }
+  .logo { margin-right: 4px; }
+}
+</style>
+
+<header class="nav">
+  <div class="nav-in gutter">
+    <a class="logo" href="#store">Pocket arcade</a>
+    <a class="link" id="nav-store" href="#store">Store</a>
+    <a class="link" id="nav-library" href="#library">Library</a>
+    <span class="grow"></span>
+    <button class="qr-btn" id="share-hub" type="button">QR code</button>
+  </div>
+</header>
+<main class="page gutter" id="app"></main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h3 id="sheet-title">Scan to play</h3>
+    <div class="qr" id="qr" aria-label="QR code"></div>
+    <label class="field" for="base-url">Link this code opens
+      <input id="base-url" type="text" inputmode="url" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="note">Paste your shared link above if this one is not the address players will use. The code updates as you type.</p>
+    <div class="row">
+      <button class="play-btn" id="copy-link" type="button" style="padding:8px 20px;min-height:40px;font-size:1rem">Copy link</button>
+      <button class="ghost-btn" id="close-sheet" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- storage (per device, safe when blocked) ---------- */
+  var mem = {};
+  var store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem("pa:" + k); if (v !== null) return JSON.parse(v); } catch (e) {}
+      return k in mem ? mem[k] : d;
+    },
+    set: function (k, v) {
+      mem[k] = v;
+      try { localStorage.setItem("pa:" + k, JSON.stringify(v)); } catch (e) {}
+    }
+  };
+
+  /* ---------- game registry ----------
+     A game is { id, title, blurb, tags, players, a, b, glyph, format(best), lowerIsBetter, mount(root, ctx) }.
+     id: letters, digits, hyphens only (it becomes the link). a and b are the two art gradient colors.
+     mount(root, ctx) fills root and returns { destroy() }.
+     ctx.report(score) saves a best score and returns true for a new best. ctx.store is per-game storage.
+     ctx.exit() goes back to the library. */
+  var GAMES = [];
+  function register(g) { GAMES.push(g); }
+  var glyph = function (inner) {
+    return '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">' + inner + "</svg>";
+  };
+
+  /* Sample game 1: reflex timer */
+  register({
+    id: "reflex", title: "Reflex", blurb: "Wait for green, then tap as fast as you can. Tap too early and the round restarts.",
+    tags: ["Reflex", "Single player", "Quick"], players: "1 player", a: "#1c7a55", b: "#0d2a3a",
+    glyph: glyph('<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="8" fill="currentColor"/>'),
+    lowerIsBetter: true, format: function (v) { return v + " ms"; },
+    mount: function (root, ctx) {
+      root.innerHTML = '<button class="pad" id="reflex-pad" type="button"><span class="pad-title" id="reflex-title"></span><span class="pad-sub" id="reflex-sub"></span></button>';
+      var pad = root.querySelector("#reflex-pad"), title = root.querySelector("#reflex-title"), sub = root.querySelector("#reflex-sub");
+      var state = "idle", t0 = 0, timer = 0;
+      function show(s, t, u) { state = s; pad.dataset.state = s; title.textContent = t; sub.textContent = u; }
+      function ready() { show("idle", "Tap to start", "Best: " + (ctx.best() == null ? "none yet" : ctx.format(ctx.best()))); }
+      function arm() {
+        show("wait", "Wait for green", "Tapping early restarts the round.");
+        timer = setTimeout(function () { t0 = performance.now(); show("go", "TAP!", ""); }, 1200 + Math.random() * 2800);
+      }
+      pad.addEventListener("click", function () {
+        if (state === "idle" || state === "result") arm();
+        else if (state === "wait") { clearTimeout(timer); show("idle", "Too soon", "Tap to try again."); }
+        else if (state === "go") {
+          var ms = Math.round(performance.now() - t0);
+          var isBest = ctx.report(ms);
+          show("result", ms + " ms", isBest ? "New best. Tap to go again." : "Best: " + ctx.format(ctx.best()) + ". Tap to go again.");
+        }
+      });
+      ready();
+      return { destroy: function () { clearTimeout(timer); } };
+    }
+  });
+
+  /* Sample game 2: tap race */
+  register({
+    id: "tap-race", title: "Tap race", blurb: "Ten taps. Fastest time wins. Your best time is saved on this device.",
+    tags: ["Arcade", "Single player", "Speed"], players: "1 player", a: "#a2451f", b: "#1b2838",
+    glyph: glyph('<path d="M14 46 L32 14 L50 46 Z"/><path d="M24 46 h16"/>'),
+    lowerIsBetter: true, format: function (v) { return (v / 1000).toFixed(2) + " s"; },
+    mount: function (root, ctx) {
+      root.innerHTML = '<button class="pad" id="race-pad" type="button"><span class="pad-title big" id="race-title"></span><span class="pad-sub" id="race-sub"></span></button>';
+      var pad = root.querySelector("#race-pad"), title = root.querySelector("#race-title"), sub = root.querySelector("#race-sub");
+      var count = 0, t0 = 0, mode = "idle";
+      function idle() { mode = "idle"; count = 0; pad.dataset.state = "idle"; title.textContent = "Tap to start"; sub.textContent = "Best: " + (ctx.best() == null ? "none yet" : ctx.format(ctx.best())); }
+      pad.addEventListener("click", function () {
+        if (mode === "finished") { idle(); return; }
+        if (mode === "idle") { mode = "running"; count = 1; t0 = performance.now(); pad.dataset.state = "wait"; }
+        else { count += 1; }
+        if (count >= 10) {
+          var ms = Math.round(performance.now() - t0);
+          var isBest = ctx.report(ms);
+          mode = "finished"; pad.dataset.state = "go";
+          title.textContent = (ms / 1000).toFixed(2) + " s";
+          sub.textContent = (isBest ? "New best. " : "") + "Tap to reset.";
+        } else {
+          title.textContent = count + " / 10"; sub.textContent = "Keep going.";
+        }
+      });
+      idle();
+      return { destroy: function () {} };
+    }
+  });
+
+  var SOON = 3; /* open slots shown as "coming soon" capsules */
+
+  /* ---------- scores and play history ---------- */
+  function bestOf(g) { return store.get("best:" + g.id, null); }
+  function reportFor(g) {
+    return function (score) {
+      var prev = bestOf(g);
+      var better = prev == null || (g.lowerIsBetter ? score < prev : score > prev);
+      if (better) store.set("best:" + g.id, score);
+      return better;
+    };
+  }
+  function lastPlayed(g) {
+    var t = store.get("last:" + g.id, null);
+    if (!t) return "Never";
+    var d = new Date(t), now = new Date();
+    return d.toDateString() === now.toDateString() ? "Today" : d.toLocaleDateString();
+  }
+
+  /* ---------- view helpers ---------- */
+  var app = document.getElementById("app");
+  var current = null;
+  var featIndex = 0;
+
+  function el(html) { var t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+  function artStyle(g) { return "--a:" + g.a + ";--b:" + g.b; }
+  function tagsHtml(g) { return '<div class="tags">' + g.tags.map(function (t) { return '<span class="tag">' + t + "</span>"; }).join("") + "</div>"; }
+  function setNav(which) {
+    ["store", "library"].forEach(function (n) {
+      var a = document.getElementById("nav-" + n);
+      if (n === which) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+
+  /* ---------- Store ---------- */
+  function storeView() {
+    setNav("store");
+    app.innerHTML = "";
+    var feat = el('<div></div>');
+    function drawFeatured() {
+      var g = GAMES[featIndex];
+      var b = bestOf(g);
+      feat.innerHTML =
+        '<div class="featured"><a class="art" style="' + artStyle(g) + '" href="#' + g.id + '" aria-label="' + g.title + ' in your library">' + g.glyph +
+        '<span class="art-title">' + g.title + '</span></a><div class="feat-info"><h3>' + g.title + "</h3><p>" + g.blurb + "</p>" + tagsHtml(g) +
+        '<div class="feat-stats"><span>' + g.players + " · " + (b == null ? "no score yet" : "your best " + g.format(b)) + '</span><div class="feat-row"><span class="badge">FREE</span>' +
+        '<a class="play-btn" href="#play-' + g.id + '">Play now</a></div></div></div></div>' +
+        '<div class="dots">' + GAMES.map(function (x, i) {
+          return '<button class="dot" type="button" data-i="' + i + '" aria-label="Show ' + x.title + '"' + (i === featIndex ? ' aria-current="true"' : "") + "></button>";
+        }).join("") + "</div>";
+      Array.prototype.forEach.call(feat.querySelectorAll(".dot"), function (d) {
+        d.addEventListener("click", function () { featIndex = +d.dataset.i; drawFeatured(); });
+      });
+    }
+    drawFeatured();
+    app.appendChild(el('<h2 class="section">Featured &amp; recommended</h2>'));
+    app.appendChild(feat);
+
+    app.appendChild(el('<h2 class="section">All games</h2>'));
+    var grid = el('<div class="grid"></div>');
+    GAMES.forEach(function (g) {
+      grid.appendChild(el('<a class="capsule" href="#' + g.id + '"><div class="art" style="' + artStyle(g) + '">' + g.glyph + '<span class="art-title">' + g.title +
+        '</span></div><div class="cap-info"><span>' + g.tags[0] + " · " + g.players + '</span><span class="badge">FREE</span></div></a>'));
+    });
+    app.appendChild(grid);
+
+    app.appendChild(el('<h2 class="section">Coming soon</h2>'));
+    var soon = el('<div class="grid"></div>');
+    for (var i = 0; i < SOON; i++) {
+      soon.appendChild(el('<div class="capsule soon" aria-disabled="true"><div class="art"><span class="art-title">Open slot</span></div><div class="cap-info"><span>Register a game and it appears here</span></div></div>'));
+    }
+    app.appendChild(soon);
+  }
+
+  /* ---------- Library ---------- */
+  function libraryView(sel) {
+    setNav("library");
+    app.innerHTML = "";
+    var g = sel || GAMES[0];
+    var layout = el('<div class="lib"></div>');
+    var side = el('<aside class="lib-side"><input id="lib-search" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"><div class="lib-head">All games (' + GAMES.length + ')</div><nav class="lib-list" id="lib-list" aria-label="Your games"></nav></aside>');
+    var list = side.querySelector("#lib-list");
+    GAMES.forEach(function (x) {
+      var a = el('<a class="lib-item" href="#' + x.id + '" data-name="' + x.title.toLowerCase() + '"' + (x === g ? ' aria-current="page"' : "") + '><span class="lib-ico" style="' + artStyle(x) + '">' + x.glyph + '</span><span class="lib-name">' + x.title + "</span></a>");
+      list.appendChild(a);
+    });
+    side.querySelector("#lib-search").addEventListener("input", function (e) {
+      var q = e.target.value.trim().toLowerCase();
+      Array.prototype.forEach.call(list.children, function (it) { it.hidden = q && it.dataset.name.indexOf(q) === -1; });
+    });
+    var b = bestOf(g);
+    var main = el('<section class="lib-main"><div class="art" style="' + artStyle(g) + '">' + g.glyph + '<span class="art-title">' + g.title + '</span></div>' +
+      '<div class="lib-bar"><a class="play-btn" href="#play-' + g.id + '">Play</a>' +
+      '<div class="stat"><small>Last played</small><b>' + lastPlayed(g) + '</b></div>' +
+      '<div class="stat"><small>Plays</small><b>' + store.get("plays:" + g.id, 0) + '</b></div>' +
+      '<div class="stat"><small>Best</small><b>' + (b == null ? "None yet" : g.format(b)) + '</b></div>' +
+      '<button class="ghost-btn" id="share-game" type="button" style="margin-left:auto">QR code</button></div>' +
+      '<div class="lib-body"><p>' + g.blurb + "</p>" + tagsHtml(g) + "</div></section>");
+    layout.appendChild(side); layout.appendChild(main);
+    app.appendChild(layout);
+    main.querySelector("#share-game").addEventListener("click", function () { openSheet(g); });
+  }
+
+  /* ---------- Play ---------- */
+  function playView(g) {
+    setNav("library");
+    app.innerHTML = "";
+    store.set("last:" + g.id, Date.now());
+    store.set("plays:" + g.id, store.get("plays:" + g.id, 0) + 1);
+    var bar = el('<div class="playbar"><a class="ghost-btn" id="back" href="#' + g.id + '">Back</a><h2></h2><button class="ghost-btn" id="share-game" type="button">QR code</button></div>');
+    bar.querySelector("h2").textContent = g.title;
+    var stage = el('<div class="stage" id="stage"></div>');
+    app.appendChild(bar); app.appendChild(stage);
+    var ctx = {
+      store: { get: function (k, d) { return store.get(g.id + ":" + k, d); }, set: function (k, v) { store.set(g.id + ":" + k, v); } },
+      report: reportFor(g),
+      best: function () { return bestOf(g); },
+      format: g.format,
+      exit: function () { location.hash = g.id; }
+    };
+    current = g.mount(stage, ctx);
+    bar.querySelector("#share-game").addEventListener("click", function () { openSheet(g); });
+  }
+
+  /* ---------- routing: #store, #library, #<id> (library page), #play-<id> (the game) ---------- */
+  function route() {
+    if (current && current.destroy) { try { current.destroy(); } catch (e) {} }
+    current = null;
+    var h = location.hash.replace(/^#/, "");
+    var byId = function (id) { return GAMES.filter(function (x) { return x.id === id; })[0]; };
+    var title = "Pocket arcade";
+    if (h.indexOf("play-") === 0 && byId(h.slice(5))) { var pg = byId(h.slice(5)); playView(pg); title = pg.title + " · Pocket arcade"; }
+    else if (h === "library") { libraryView(null); }
+    else if (byId(h)) { var lg = byId(h); libraryView(lg); title = lg.title + " · Pocket arcade"; }
+    else { storeView(); }
+    document.title = title;
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- QR sheet ---------- */
+  var sheet = document.getElementById("sheet");
+  var qrBox = document.getElementById("qr");
+  var baseInput = document.getElementById("base-url");
+  var sheetTitle = document.getElementById("sheet-title");
+  var sheetGame = null;
+  var defaultBase = location.href.split("#")[0];
+
+  function target() {
+    var base = (baseInput.value || defaultBase).split("#")[0];
+    return sheetGame ? base + "#play-" + sheetGame.id : base;
+  }
+  function drawQR() {
+    var url = target();
+    try {
+      var qr = qrcode(0, "M"); qr.addData(url); qr.make();
+      var n = qr.getModuleCount(), m = 2, size = n + m * 2, d = "";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+      qrBox.innerHTML = '<svg viewBox="0 0 ' + size + " " + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    } catch (e) {
+      qrBox.textContent = "The link is too long for a QR code.";
+    }
+  }
+  function openSheet(g) {
+    sheetGame = g;
+    sheetTitle.textContent = g ? "Scan to play " + g.title : "Scan to open the arcade";
+    baseInput.value = store.get("base", defaultBase);
+    drawQR();
+    sheet.hidden = false;
+    document.getElementById("close-sheet").focus();
+  }
+  function closeSheet() { sheet.hidden = true; }
+  document.getElementById("share-hub").addEventListener("click", function () { openSheet(null); });
+  baseInput.addEventListener("input", function () { store.set("base", baseInput.value.trim()); drawQR(); });
+  document.getElementById("close-sheet").addEventListener("click", closeSheet);
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+  document.getElementById("copy-link").addEventListener("click", function () {
+    var btn = this, url = target();
+    function done() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy link"; }, 1500); }
+    function fallback() { baseInput.focus(); baseInput.select(); btn.textContent = "Press copy"; setTimeout(function () { btn.textContent = "Copy link"; }, 2000); }
+    try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
+  });
+
+  route();
+})();
+</script>
