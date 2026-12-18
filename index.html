@@ -442,6 +442,11 @@ h2.section { font-family: var(--font-display); font-weight: 600; font-size: 0.95
     try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
   });
 
+    window.PocketArcade = { register: register, glyph: glyph, start: route };
   route();
 })();
 </script>
+<script src="games/echo.js"></script>
+<script src="games/merge.js"></script>
+<script src="games/starfall.js"></script>
+<script>PocketArcade.start();</script>
